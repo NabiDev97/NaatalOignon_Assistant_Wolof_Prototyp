@@ -1,0 +1,51 @@
+databases:
+  - name: naatal-oignon-db
+    databaseName: naataloignon
+    user: naatal
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: naatal-oignon-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python manage.py migrate && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/health/
+    initialDeployHook: python manage.py shell -c 'import os; from django.contrib.auth import get_user_model; User=get_user_model(); username=os.environ["DJANGO_SUPERUSER_USERNAME"]; not User.objects.filter(username=username).exists() and User.objects.create_superuser(username=username, email=os.environ["DJANGO_SUPERUSER_EMAIL"], password=os.environ["DJANGO_SUPERUSER_PASSWORD"], role="admin")'
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: naatal-oignon-db
+          property: connectionString
+      - key: CORS_ALLOWED_ORIGINS
+        fromService:
+          name: naatal-oignon-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+
+  - type: web
+    name: naatal-oignon-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          name: naatal-oignon-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
