@@ -11,8 +11,8 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
+    dockerfilePath: ./NaatalOignon/backend/Dockerfile
+    dockerContext: ./NaatalOignon/backend
     dockerCommand: python manage.py migrate && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /api/health/
     initialDeployHook: python manage.py shell -c 'import os; from django.contrib.auth import get_user_model; User=get_user_model(); username=os.environ["DJANGO_SUPERUSER_USERNAME"]; not User.objects.filter(username=username).exists() and User.objects.create_superuser(username=username, email=os.environ["DJANGO_SUPERUSER_EMAIL"], password=os.environ["DJANGO_SUPERUSER_PASSWORD"], role="admin")'
@@ -40,7 +40,7 @@ services:
   - type: web
     name: naatal-oignon-web
     runtime: static
-    rootDir: frontend
+    rootDir: NaatalOignon/frontend
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
     envVars:
